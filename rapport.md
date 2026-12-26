@@ -38,6 +38,17 @@ informationen.
 Med ett fast namn hade podden inte startat om, och Memos hade kört vidare med
 de gamla värdena.
 
+## Uppgift 3.2: Uppgradera Memos
+Jag uppgraderade Memos från 26.11.2 till 26.11.3 genom att ändra versionen i
+`kustomization.yaml`. Ändringen gjordes i en egen branch och en pull request:
+https://github.com/DanielHormos/memos-gitops/pull/1
+
+Jag använde en pull request eftersom Argo CD rullar ut allt som hamnar på
+main. Då kan ändringen granskas och testas innan den når klustret, och det
+syns i efterhand vad som ändrades och varför.
+
+Resultat: Den nya versionen startade, Argo CD visade Synced och Healthy, och anteckningen från före uppgraderingen fanns kvar.
+
 ## Problem jag stötte på
 ### openssl hittades inte
 - Symptom: PowerShell kände inte igen sökvägen till openssl.
