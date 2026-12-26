@@ -10,7 +10,7 @@ resources:
   - route.yaml
 images:
   - name: ghcr.io/usememos/memos
-    newTag: 26.11.3
+    newTag: 26.11.2
 configMapGenerator:
   - name: app-config
     literals:
