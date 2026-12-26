@@ -1,5 +1,10 @@
 # Rapport
 
+## Om projektet
+Applikationen är Memos, en app för korta anteckningar, som körs med
+PostgreSQL som databas. Memos utvecklare har redan en CI. Jag har byggt en CD
+som driftsätter appen i OKD med Argo CD.
+
 ## Så fungerar min CD
 Efter en git push uppdateras repot på GitHub. Argo CD har koll på Git och
 väntar på ändringar. När den märker att Git och klustret skiljer sig åt
@@ -11,12 +16,27 @@ Lagringen (PVC) är separat från podden som håller appen uppe. Därför finns
 datan kvar om en podd försvinner.
 
 Jag testade det genom att ta bort poddarna för PostgreSQL och Memos.
-Resultat: FYLL I
+Resultat: datan fanns kvar när de nya poddarna hade startat.
 
 ## Lösenord
 Git är inget säkert ställe för lösenord. Mitt repo är publikt, och ett
 lösenord finns kvar i historiken även om jag tar bort det. Därför skapade jag
 min Secret direkt i klustret, och manifesten hänvisar bara till den.
+
+Min Secret heter `app-secret` och innehåller `POSTGRES_USER`,
+`POSTGRES_PASSWORD` och `POSTGRES_DB`. Den skapas från en fil som ligger
+utanför repot:
+
+`oc create secret generic app-secret --from-env-file=../hemligt.env`
+
+## Uppgift 3.1: Ändra konfigurationen
+Jag ändrade tidszonen från Europe/Stockholm till UTC i Git. Argo CD märkte
+skillnaden och uppdaterade klustret. Eftersom ConfigMapens namn ändras med
+innehållet ändrades även Deploymenten, så OKD startade en ny podd med den nya
+informationen.
+
+Med ett fast namn hade podden inte startat om, och Memos hade kört vidare med
+de gamla värdena.
 
 ## Problem jag stötte på
 ### openssl hittades inte
