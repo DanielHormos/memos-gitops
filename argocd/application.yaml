@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: memos
+  namespace: student-daniel-hormos-lerniastudent-se
+spec:
+  project: student-daniel-hormos-lerniastudent-se
+  source:
+    repoURL: https://github.com/DanielHormos/memos-gitops.git
+    targetRevision: main
+    path: k8s
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: student-daniel-hormos-lerniastudent-se
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
