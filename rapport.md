@@ -49,6 +49,56 @@ syns i efterhand vad som ändrades och varför.
 
 Resultat: Den nya versionen startade, Argo CD visade Synced och Healthy, och anteckningen från före uppgraderingen fanns kvar.
 
+## Uppgift 3.3: Backa
+Jag backade uppgraderingen med `git revert`:
+https://github.com/DanielHormos/memos-gitops/commit/4bd5bb6ad05861fcb15cc00221aeb9c5be020479
+
+Memos gick tillbaka till 26.11.2 och Argo CD visade Synced och Healthy. Alla
+anteckningar fanns kvar, även den jag skrev i 26.11.3.
+
+`git revert` backar bara inställningarna i Git, inte datan. Datan ligger i
+databasen på en PVC.
+
+Om den nya versionen hade ändrat databasens tabeller kunde den gamla
+versionen ha kraschat eller visat fel. Därför bör man säkerhetskopiera
+databasen före en uppgradering.
+
+## Uppgift 3.4: Skapa drift
+Jag ändrade antalet poddar från 1 till 2 direkt i klustret med `oc scale`.
+Argo CD märkte att klustret inte längre matchade Git och ändrade tillbaka
+till 1. Det tog ungefär 2 sekunder.
+
+Det är `selfHeal: true` i `application.yaml` som gör det. Det är bra eftersom
+Git alltid är facit och ingen kan ändra klustret i smyg.
+
+## Uppgift 3.5: Incidentrapport
+**Vad hände:** jag släppte med flit en version som inte finns, 26.11.99.
+
+- Felet infördes 11:51: https://github.com/DanielHormos/memos-gitops/commit/3a299c24939aa7d794d0692a97e4bdd45a72952e
+- Felet backades 12:06: https://github.com/DanielHormos/memos-gitops/commit/205664c5d8563772b7391c578151eb51d731bcdd
+
+**Vad märkte användaren?** Memos gick ner. 
+I webbläsaren syntes: "Application is not available".
+
+**Varför gick den ner?** Deploymenten använder `Recreate`, så den gamla
+podden stoppades innan den nya startade. Jag valde det eftersom lagringen
+bara kan monteras på en nod i taget. Med `RollingUpdate` hade den gamla
+podden normalt fortsatt köra, men då kan två poddar behöva samma disk.
+
+**Vad visade Argo CD?** Hälsan blev Degraded efter några minuter.
+Synkstatusen var: Synced
+
+
+**Så hittade jag orsaken**
+1. `oc get applications.argoproj.io` visade att appen inte mådde bra.
+2. `oc get pods` visade ImagePullBackOff på Memos-podden.
+3. `oc describe pod` visar under Events vilken image som inte kunde hämtas.
+
+**Lösning:** `git revert` och push. Argo CD rullade ut 26.11.2 igen.
+
+**Så hade det kunnat stoppas:** med en pull request och en automatisk
+kontroll av att imagen finns innan ändringen når main.
+
 ## Problem jag stötte på
 ### openssl hittades inte
 - Symptom: PowerShell kände inte igen sökvägen till openssl.
