@@ -120,6 +120,27 @@ kontroll av att imagen finns innan ändringen når main.
 
 ![Det användaren såg i webbläsaren](bilder/incident-webblasare.png)
 
+## Fördjupning 1: NetworkPolicy
+Jag skapade en NetworkPolicy som bara släpper in Memos till databasen, på port
+5432: [networkpolicy.yaml](k8s/networkpolicy.yaml)
+
+**Före:** jag testade att ansluta till databasen från en annan podd,
+`python-app`. Det gick, så porten var öppen för andra poddar i mitt namespace.
+
+![python-app når databasen före NetworkPolicy](bilder/networkpolicy-fore.png)
+
+**Efter:** samma test från `python-app` stoppades:
+
+![python-app stoppas efter NetworkPolicy](bilder/networkpolicy-efter.png)
+
+**Fungerar Memos fortfarande?** Ja. Jag tog bort Memos-podden manuellt, och
+allt kom igång igen av sig självt. Den nya podden blev redo, och det blir den
+bara om den når databasen, eftersom hälsokontrollen `/healthz` testar det.
+
+**Varför är det bra?** Om någon hackar en annan podd, till exempel
+`python-app`, kan den inte ansluta till databasen. Lösenordet skyddar redan
+datan, men NetworkPolicyn ger ett extra lager om lösenordet skulle läcka.
+
 ## Problem jag stötte på
 ### openssl hittades inte
 - Symptom: PowerShell kände inte igen sökvägen till openssl.
