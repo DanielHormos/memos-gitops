@@ -11,12 +11,22 @@ väntar på ändringar. När den märker att Git och klustret skiljer sig åt
 synkroniserar den klustret så att det matchar Git. OKD gör sedan det som
 behövs, till exempel startar en ny podd.
 
+![Argo CD visar Synced och Healthy](bilder/argocd-synced-healthy.png)
+
 ## Lagring
 Lagringen (PVC) är separat från podden som håller appen uppe. Därför finns
 datan kvar om en podd försvinner.
 
 Jag testade det genom att ta bort poddarna för PostgreSQL och Memos.
 Resultat: datan fanns kvar när de nya poddarna hade startat.
+
+Före omstarten:
+
+![Anteckningen före omstart](bilder/memos-fore-omstart.png)
+
+Efter omstarten finns "Test före omstart" kvar:
+
+![Anteckningen efter omstart](bilder/memos-efter-omstart.png)
 
 ## Lösenord
 Git är inget säkert ställe för lösenord. Mitt repo är publikt, och ett
@@ -49,6 +59,8 @@ syns i efterhand vad som ändrades och varför.
 
 Resultat: Den nya versionen startade, Argo CD visade Synced och Healthy, och anteckningen från före uppgraderingen fanns kvar.
 
+![Argo CD efter uppgraderingen](bilder/argocd-efter-uppgradering.png)
+
 ## Uppgift 3.3: Backa
 Jag backade uppgraderingen med `git revert`:
 https://github.com/DanielHormos/memos-gitops/commit/4bd5bb6ad05861fcb15cc00221aeb9c5be020479
@@ -63,6 +75,8 @@ Om den nya versionen hade ändrat databasens tabeller kunde den gamla
 versionen ha kraschat eller visat fel. Därför bör man säkerhetskopiera
 databasen före en uppgradering.
 
+![Alla anteckningar finns kvar efter revert](bilder/memos-efter-revert.png)
+
 ## Uppgift 3.4: Skapa drift
 Jag ändrade antalet poddar från 1 till 2 direkt i klustret med `oc scale`.
 Argo CD märkte att klustret inte längre matchade Git och ändrade tillbaka
@@ -70,6 +84,8 @@ till 1. Det tog ungefär 2 sekunder.
 
 Det är `selfHeal: true` i `application.yaml` som gör det. Det är bra eftersom
 Git alltid är facit och ingen kan ändra klustret i smyg.
+
+![Argo CD ändrar tillbaka till en podd](bilder/drift-selfheal.png)
 
 ## Uppgift 3.5: Incidentrapport
 **Vad hände:** jag släppte med flit en version som inte finns, 26.11.99.
@@ -86,7 +102,8 @@ bara kan monteras på en nod i taget. Med `RollingUpdate` hade den gamla
 podden normalt fortsatt köra, men då kan två poddar behöva samma disk.
 
 **Vad visade Argo CD?** Hälsan blev Degraded efter några minuter.
-Synkstatusen var: Synced
+Synkstatusen var Synced, eftersom klustret matchade Git trots att taggen i
+Git var fel. Synced betyder alltså inte att appen fungerar.
 
 
 **Så hittade jag orsaken**
@@ -98,6 +115,10 @@ Synkstatusen var: Synced
 
 **Så hade det kunnat stoppas:** med en pull request och en automatisk
 kontroll av att imagen finns innan ändringen når main.
+
+![Argo CD visar Degraded men Synced](bilder/incident-argocd-degraded.png)
+
+![Det användaren såg i webbläsaren](bilder/incident-webblasare.png)
 
 ## Problem jag stötte på
 ### openssl hittades inte
