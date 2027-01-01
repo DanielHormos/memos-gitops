@@ -1,0 +1,34 @@
+name: Kontrollera manifest
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  kontrollera:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hämta koden
+        uses: actions/checkout@v6
+
+      - name: Bygg med Kustomize
+        run: kustomize build k8s > manifest.yaml
+
+      - name: Installera kubeconform
+        run: |
+          curl -sSfLO https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz
+          echo "95f14e87aa28c09d5941f11bd024c1d02fdc0303ccaa23f61cef67bc92619d73  kubeconform-linux-amd64.tar.gz" | sha256sum -c
+          tar xzf kubeconform-linux-amd64.tar.gz kubeconform
+
+      - name: Kontrollera mot Kubernetes scheman
+        run: ./kubeconform -strict -summary -skip Route manifest.yaml
+
+      - name: Kontrollera att alla images finns
+        run: |
+          for image in $(grep -oP 'image: \K\S+' manifest.yaml | sort -u); do
+            echo "Kontrollerar $image"
+            docker buildx imagetools inspect "$image" > /dev/null
+          done
